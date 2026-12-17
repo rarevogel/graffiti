@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2420">
+<title>Graffiti — Palm OS-speler</title>
+<!--
+  Graffiti — een eenvoudige Palm OS-speler.
+  Emulatie: CloudpilotEmu embedded (c) Christian Speckner, GPL-3.0-or-later,
+  https://github.com/cloudpilot-emu/cloudpilot-emu — daarom valt dit bestand ook onder GPL-3.0-or-later.
+-->
+<style>
+:root{--bg:#141a17;--panel:#1d2621;--panel2:#26312b;--line:#34433a;--txt:#e6efe9;--dim:#93a69a;--acc:#7fd1a0;--acc2:#3f9b6a;--warn:#ff8f6b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(#22302a,#1a231f);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1;letter-spacing:.5px;font-weight:800}
+header h1 span{color:var(--acc)}
+button{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.acc{background:linear-gradient(#5cc08a,#2f8458);border-color:#2a6e4b;color:#08130d;font-weight:700}
+button.small{padding:5px 9px;font-size:13px}
+button.on{background:var(--acc2);color:#fff}
+main{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px;position:relative}
+#palm{display:none;image-rendering:crisp-edges;image-rendering:pixelated;flex:none;touch-action:none;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#welcome{max-width:420px;text-align:center;padding:16px}
+#welcome h2{margin:.2em 0 .4em;color:var(--acc)}
+#welcome p{color:var(--dim);margin:.5em 0}
+#bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:82%;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.6);transform:translateY(105%);transition:transform .22s ease;z-index:10}
+.sheet.open{transform:none}
+.sheet .head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sheet .head h3{margin:0;flex:1;font-size:17px}
+.sheet .body{overflow:auto;padding:8px 10px 16px}
+.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--panel2);margin:6px 0}
+.item .ic{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#08130d;flex:none}
+.ic.prc{background:#7fd1a0}.ic.pdb{background:#e8c66a}.ic.zip{background:#9bb7ff}.ic.rom{background:#d9a0ff}
+.item .info{flex:1;min-width:0}
+.item .name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:3px;white-space:nowrap}
+.empty{color:var(--dim);text-align:center;padding:20px}
+#search{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#111713;color:var(--txt);font:inherit;margin:4px 0 6px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#0d120f;border:1px solid var(--line);padding:9px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:9}
+#shade.show{display:block}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,14,12,.6);font-weight:700;color:var(--acc)}
+#busy.show{display:flex}
+#drop{position:fixed;inset:0;border:4px dashed var(--acc);background:rgba(20,40,30,.7);display:none;align-items:center;justify-content:center;font-size:22px;z-index:30}
+#drop.show{display:flex}
+small.note{display:block;color:var(--dim);font-size:12px;margin-top:8px;line-height:1.35}
+input[type=file]{display:none}
+.romset{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px 12px;margin:-4px 0 8px;background:#202a25;border-radius:0 0 10px 10px}
+.romset[hidden]{display:none}
+.romset select{font:inherit;background:#111713;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin-left:4px}
+.romset label{color:var(--txt)}
+body.fs header,body.fs #bar{display:none}
+body.fs main{padding:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Graf<span>fiti</span></h1>
+  <button id="bLib" class="small">Bibliotheek</button>
+  <button id="bRom" class="small">ROM</button>
+</header>
+<main>
+  <canvas id="palm"></canvas>
+  <div id="welcome">
+    <h2>Palm OS-speler</h2>
+    <p>Kies eerst een Palm-ROM (bijvoorbeeld van een Palm IIIc, m515 of Tungsten E2). De ROM wordt op dit apparaat bewaard, zodat hij de volgende keer vanzelf start.</p>
+    <p>Daarna voeg je <b>.prc</b>-, <b>.pdb</b>- of <b>.zip</b>-bestanden toe aan je bibliotheek en tik je erop om ze te installeren en te starten.</p>
+    <p><button class="acc" id="bRomWelcome">ROM kiezen</button></p>
+  </div>
+  <div id="busy">Bezig…</div>
+</main>
+<div id="bar">
+  <button id="bReset" class="small">Reset</button>
+  <button id="bGame" class="small">Spelmodus</button>
+  <button id="bSound" class="small">Geluid</button>
+  <button id="bRot" class="small">Draai</button>
+  <button id="bSharp" class="small">Scherp</button>
+  <button id="bFull" class="small">Volledig scherm</button>
+  <button id="bInstAll" class="small">Auto-installatie</button>
+</div>
+
+<div id="shade"></div>
+
+<section class="sheet" id="libSheet">
+  <div class="head"><h3>Bibliotheek</h3><button class="small acc" id="bAdd">+ Toevoegen</button><button class="small" data-close>Sluit</button></div>
+  <div class="body">
+    <input id="search" placeholder="Zoeken…" autocomplete="off">
+    <div id="libList"></div>
+    <small class="note">Tik op een programma om het te installeren en te starten. Met “auto” wordt het bij elke start van de ROM vanzelf opnieuw geïnstalleerd: de emulator begint telkens met een schone Palm.</small>
+  </div>
+</section>
+
+<section class="sheet" id="romSheet">
+  <div class="head"><h3>ROM's</h3><button class="small acc" id="bAddRom">+ ROM</button><button class="small" data-close>Sluit</button></div>
+  <div class="body">
+    <div id="romList"></div>
+    <small class="note">Een OS 5-apparaat zoals de Tungsten E2 heeft naast de ROM ook een NAND-bestand nodig: kies dan beide bestanden tegelijk. Het apparaattype wordt automatisch herkend. Bij een rePalm-ROM kies je via ⚙ de resolutie en het geheugen.</small>
+    <p><button class="small" id="bHard">Harde reset (wist de Palm)</button> <button class="small" id="bNoExt">Reset zonder extensies</button></p>
+  </div>
+</section>
+
+<input type="file" id="fLib" multiple>
+<input type="file" id="fRom" multiple>
+<div id="toast"></div>
+<div id="drop">Laat los om toe te voegen</div>
+
+<script>/*__CLOUDPILOT_JS__*/</script>
+<script>
+"use strict";
+const ASSETS = /*__ASSETS__*/{};
+const $ = s => document.querySelector(s);
+const canvas = $('#palm');
+let emu = null, emuReady = false, curRom = null, audioOn = false;
+
+/* ---------------- melding ---------------- */
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+function busy(on, txt) { $('#busy').textContent = txt || 'Bezig…'; $('#busy').classList.toggle('show', !!on); }
+
+/* ---------------- opslag (IndexedDB, met terugval in geheugen) ---------------- */
+let db = null; const mem = { lib: new Map(), roms: new Map(), kv: new Map() };
+function openDb() {
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('graffiti', 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('lib', { keyPath: 'id' }); d.createObjectStore('roms', { keyPath: 'id' }); d.createObjectStore('kv'); };
+      r.onsuccess = () => { db = r.result; res(); };
+      r.onerror = () => res();
+    } catch (e) { res(); }
+  });
+}
+function store(name, mode = 'readonly') { return db.transaction(name, mode).objectStore(name); }
+function req(r) { return new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+const S = {
+  async all(n) { if (!db) return [...mem[n].values()]; return req(store(n).getAll()); },
+  async put(n, v) { if (!db) { mem[n].set(v.id, v); return; } await req(store(n, 'readwrite').put(v)); },
+  async del(n, id) { if (!db) { mem[n].delete(id); return; } await req(store(n, 'readwrite').delete(id)); },
+  async get(n, id) { if (!db) return mem[n].get(id); return req(store(n).get(id)); },
+  async kvGet(k) { if (!db) return mem.kv.get(k); return req(store('kv').get(k)); },
+  async kvSet(k, v) { if (!db) { mem.kv.set(k, v); return; } await req(store('kv', 'readwrite').put(v, k)); }
+};
+
+/* ---------------- Palm-database inlezen ---------------- */
+const latin = new TextDecoder('windows-1252');
+function parsePalm(buf, fname) {
+  const ext = (fname.split('.').pop() || '').toLowerCase();
+  if (ext === 'zip') return { kind: 'zip', title: fname.replace(/\.zip$/i, ''), type: 'ZIP', creator: '' };
+  if (buf.length < 78) return null;
+  let end = 0; while (end < 32 && buf[end]) end++;
+  const name = latin.decode(buf.subarray(0, end)).trim();
+  const attr = (buf[32] << 8) | buf[33];
+  const four = o => String.fromCharCode(buf[o], buf[o + 1], buf[o + 2], buf[o + 3]);
+  const type = four(60), creator = four(64);
+  const isRes = (attr & 1) === 1;
+  let kind = isRes ? 'prc' : 'pdb';
+  // alleen programma's (appl / panl) proberen we te starten
+  const launchable = isRes && /^(appl|panl)$/.test(type);
+  if (!/^[\x20-\x7e]{4}$/.test(type)) return null;
+  return { kind, title: name || fname, type, creator, launchable };
+}
+
+/* ---------------- emulator starten ---------------- */
+async function b64gzUrl(b64, mime) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const stream = new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const out = await new Response(stream).arrayBuffer();
+  return URL.createObjectURL(new Blob([out], { type: mime }));
+}
+let emuPromise = null;
+function getEmu() {
+  if (!emuPromise) emuPromise = (async () => {
+    const opt = {
+      cloudpilotModuleUrl: await b64gzUrl(ASSETS.cloudpilot_wasm, 'application/wasm'),
+      uarmModuleUrl: await b64gzUrl(ASSETS.uarm_wasm, 'application/wasm'),
+      uarmWorkerUrl: await b64gzUrl(ASSETS.uarm_worker, 'text/javascript'),
+      pcmWorkletUrl: await b64gzUrl(ASSETS.pcm_worklet, 'text/javascript')
+    };
+    const e = await cloudpilot.createEmulator(opt);
+    e.setCanvas(canvas);
+    e.bindInput();
+    e.setGameModeHotkeyEnabled(true);
+    e.isUiInitializedChangeEvent.addHandler(ui => { if (ui) onUiReady(); });
+    e.gameModeChangeEvent.addHandler(on => $('#bGame').classList.toggle('on', on));
+    return e;
+  })();
+  return emuPromise;
+}
+
+async function bootRom(rom) {
+  busy(true, 'ROM laden…');
+  try {
+    emu = await getEmu();
+    emuReady = false;
+    await emu.loadRom(new Uint8Array(rom.data), rom.nand ? new Uint8Array(rom.nand) : undefined, undefined, rom.ram || undefined, rom.screen || undefined);
+    curRom = rom;
+    if (await S.get('roms', rom.id)) await S.kvSet('lastRom', rom.id);
+    canvas.style.display = 'block'; $('#welcome').style.display = 'none'; fit();
+    await emu.resume();
+    toast('Palm start op: ' + rom.name);
+    if (await emu.isUiInitialized()) onUiReady();
+    return true;
+  } catch (err) {
+    console.warn(err);
+    const m = String(err && err.message || err);
+    toast(/unsupported device/i.test(m) ? 'Dit bestand wordt niet herkend als een ondersteunde Palm-ROM.'
+      : /screen size|RAM size/i.test(m) ? 'Deze ROM ondersteunt die resolutie of dat geheugen niet (alleen rePalm kan dat). Zet de instelling via ⚙ terug op Automatisch.'
+      : 'Deze ROM kon niet geladen worden: ' + m, 6000);
+    return false;
+  } finally { busy(false); }
+}
+
+let autoDone = false;
+async function onUiReady() {
+  if (emuReady) return;
+  emuReady = true;
+  if (autoDone) return;
+  autoDone = true;
+  const items = (await S.all('lib')).filter(i => i.auto);
+  if (!items.length) return;
+  busy(true, 'Auto-installatie…');
+  let n = 0;
+  for (const it of items) { try { await install(it, false); n++; } catch (e) { console.warn(e); } }
+  busy(false);
+  toast(n + ' bestand(en) automatisch geïnstalleerd');
+}
+
+async function install(it, launch = true) {
+  if (!emu || !curRom) { toast('Kies eerst een ROM'); openSheet('#romSheet'); throw new Error('geen ROM'); }
+  if (!emuReady && !(await emu.isUiInitialized())) { toast('De Palm is nog aan het opstarten…'); throw new Error('niet klaar'); }
+  const data = new Uint8Array(it.data);
+  if (it.kind === 'zip') await emu.installFromZipfile(data);
+  else if (launch && it.launchable) await emu.installAndLaunchDatabase(data);
+  else await emu.installDatabase(data);
+}
+
+/* ---------------- bibliotheek ---------------- */
+async function addLibFiles(files) {
+  let added = 0, skipped = [];
+  for (const f of files) {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const meta = parsePalm(buf, f.name);
+    if (!meta) { skipped.push(f.name); continue; }
+    const id = f.name.toLowerCase() + ':' + buf.length;
+    const old = await S.get('lib', id);
+    await S.put('lib', { id, file: f.name, size: buf.length, data: buf.buffer, auto: old ? old.auto : false, added: Date.now(), ...meta });
+    added++;
+  }
+  renderLib();
+  toast(added + ' toegevoegd' + (skipped.length ? ' · overgeslagen: ' + skipped.join(', ') : ''), skipped.length ? 5000 : 2200);
+}
+async function renderLib() {
+  const q = $('#search').value.trim().toLowerCase();
+  const items = (await S.all('lib')).filter(i => !q || (i.title + ' ' + i.file + ' ' + i.creator).toLowerCase().includes(q))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const el = $('#libList'); el.innerHTML = '';
+  if (!items.length) { el.innerHTML = '<div class="empty">' + (q ? 'Niets gevonden.' : 'Nog leeg. Tik op “+ Toevoegen” om .prc-, .pdb- of .zip-bestanden te kiezen.') + '</div>'; return; }
+  for (const it of items) {
+    const row = document.createElement('div'); row.className = 'item';
+    row.innerHTML = `<div class="ic ${it.kind}">${it.kind.toUpperCase()}</div>
+      <div class="info"><div class="name"></div><div class="meta"></div></div>
+      <label><input type="checkbox"> auto</label><button class="small" title="Verwijderen">✕</button>`;
+    row.querySelector('.name').textContent = it.title;
+    row.querySelector('.meta').textContent = `${it.file} · ${it.type}${it.creator ? '/' + it.creator : ''} · ${Math.ceil(it.size / 1024)} kB`;
+    const cb = row.querySelector('input'); cb.checked = !!it.auto;
+    cb.onclick = async e => { e.stopPropagation(); it.auto = cb.checked; await S.put('lib', it); };
+    row.querySelector('label').onclick = e => e.stopPropagation();
+    row.querySelector('button').onclick = async e => { e.stopPropagation(); if (confirmDel(it.title)) { await S.del('lib', it.id); renderLib(); } };
+    row.onclick = async () => {
+      try {
+        busy(true, 'Installeren…');
+        await install(it, true);
+        closeSheets();
+        toast(it.kind === 'prc' && it.launchable ? it.title + ' gestart' : it.title + ' geïnstalleerd');
+      } catch (e) { if (!/geen ROM|niet klaar/.test(e.message)) toast('Installeren mislukt: ' + (e.message || e), 4000); }
+      finally { busy(false); }
+    };
+    el.appendChild(row);
+  }
+}
+let delArm = null;
+function confirmDel(name) { if (delArm === name) { delArm = null; return true; } delArm = name; toast('Tik nogmaals op ✕ om “' + name + '” te verwijderen'); setTimeout(() => { if (delArm === name) delArm = null; }, 3000); return false; }
+
+/* ---------------- ROM's ---------------- */
+let pendingNand = null;
+async function addRomFiles(files) {
+  files = [...files];
+  if (!files.length) return;
+  const bufs = await Promise.all(files.map(async f => ({ f, b: await f.arrayBuffer() })));
+  bufs.sort((a, b) => a.b.byteLength - b.b.byteLength);
+  // bij twee bestanden: het kleinste is de ROM, het grootste de NAND (OS5)
+  let rom = bufs[0], nand = null;
+  const named = bufs.find(x => /nand/i.test(x.f.name));
+  const looksNand = x => /nand/i.test(x.f.name) || x.b.byteLength === 34603008; // 32 MB + reservegebied (E2)
+  if (bufs.length === 1 && looksNand(bufs[0])) {
+    pendingNand = bufs[0];
+    toast('Dit is een NAND-bestand (OS5). Kies nu ook het bijbehorende ROM-bestand (de NOR-dump), dan worden ze samen geladen.', 7000);
+    setTimeout(() => $('#fRom').click(), 400);
+    return;
+  }
+  if (bufs.length === 1 && pendingNand) { nand = pendingNand; pendingNand = null; }
+  if (bufs.length > 1) { nand = named || bufs[bufs.length - 1]; rom = bufs.find(x => x !== nand); }
+  const id = 'rom:' + rom.f.name + ':' + rom.b.byteLength;
+  const r = { id, name: rom.f.name.replace(/\.[^.]+$/, ''), size: rom.b.byteLength, data: rom.b, nand: nand ? nand.b : null, nandName: nand ? nand.f.name : null };
+  closeSheets();
+  autoDone = false;
+  if (await bootRom(r)) { await S.put('roms', r); await S.kvSet('lastRom', r.id); }
+  renderRoms();
+}
+const SCREENS = ['160x160', '160x220', '240x240', '240x320', '320x320', '320x480', '480x480', '480x720'];
+const RAMS = [16, 32, 64, 128];
+async function renderRoms() {
+  const items = await S.all('roms'), el = $('#romList'); el.innerHTML = '';
+  if (!items.length) { el.innerHTML = '<div class="empty">Nog geen ROM. Tik op “+ ROM”.</div>'; return; }
+  for (const r of items) {
+    const wrap = document.createElement('div');
+    const row = document.createElement('div'); row.className = 'item';
+    row.innerHTML = `<div class="ic rom">ROM</div><div class="info"><div class="name"></div><div class="meta"></div></div><button class="small" title="Instellingen">⚙</button><button class="small" title="Verwijderen">✕</button>`;
+    row.querySelector('.name').textContent = r.name + (curRom && curRom.id === r.id ? '  ●' : '');
+    const extra = [r.screen ? r.screen.replace('x', '×') : '', r.ram ? r.ram + ' MB' : ''].filter(Boolean).join(' · ');
+    row.querySelector('.meta').textContent = Math.round(r.size / 1024) + ' kB' + (r.nand ? ' + NAND (' + r.nandName + ')' : '') + (extra ? ' · ' + extra : '');
+    const [bSet, bDel] = row.querySelectorAll('button');
+    bDel.onclick = async e => { e.stopPropagation(); if (confirmDel(r.name)) { await S.del('roms', r.id); renderRoms(); } };
+    const panel = document.createElement('div'); panel.className = 'romset'; panel.hidden = true;
+    panel.innerHTML = `<label>Scherm <select class="scr"><option value="">Automatisch</option>${SCREENS.map(v => `<option value="${v}">${v.replace('x', ' × ')}</option>`).join('')}</select></label>
+      <label>Geheugen <select class="ram"><option value="">Automatisch</option>${RAMS.map(v => `<option value="${v}">${v} MB</option>`).join('')}</select></label>
+      <button class="small acc">Opslaan en starten</button>
+      <small class="note">Alleen een rePalm-ROM (paravirtualized) kan een andere resolutie en geheugengrootte kiezen. Bij gewone Palm-ROM's laat je dit op Automatisch.</small>`;
+    panel.querySelector('.scr').value = r.screen || '';
+    panel.querySelector('.ram').value = r.ram || '';
+    bSet.onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; };
+    panel.onclick = e => e.stopPropagation();
+    panel.querySelector('button').onclick = async () => {
+      r.screen = panel.querySelector('.scr').value || null;
+      r.ram = +panel.querySelector('.ram').value || null;
+      await S.put('roms', r);
+      closeSheets(); autoDone = false; await bootRom(r); renderRoms();
+    };
+    row.onclick = async () => { closeSheets(); autoDone = false; await bootRom(r); renderRoms(); };
+    wrap.appendChild(row); wrap.appendChild(panel); el.appendChild(wrap);
+  }
+}
+
+/* ---------------- interface ---------------- */
+function openSheet(sel) { closeSheets(); $(sel).classList.add('open'); $('#shade').classList.add('show'); if (sel === '#libSheet') renderLib(); else renderRoms(); }
+function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $('#shade').classList.remove('show'); }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+$('#shade').onclick = closeSheets;
+$('#bLib').onclick = () => openSheet('#libSheet');
+$('#bRom').onclick = () => openSheet('#romSheet');
+$('#bRomWelcome').onclick = () => $('#fRom').click();
+$('#bAdd').onclick = () => $('#fLib').click();
+$('#bAddRom').onclick = () => $('#fRom').click();
+$('#fLib').onchange = e => { addLibFiles([...e.target.files]); e.target.value = ''; };
+$('#fRom').onchange = e => { addRomFiles([...e.target.files]); e.target.value = ''; };
+$('#search').oninput = renderLib;
+
+async function need() { if (!emu || !curRom) { toast('Kies eerst een ROM'); return false; } return true; }
+$('#bReset').onclick = async () => { if (await need()) { emuReady = false; autoDone = false; await emu.reset(); toast('Zachte reset'); } };
+$('#bHard').onclick = async () => { if (await need()) { emuReady = false; autoDone = false; await emu.resetHard(); closeSheets(); toast('Harde reset'); } };
+$('#bNoExt').onclick = async () => { if (await need()) { emuReady = false; autoDone = true; await emu.resetNoExtensions(); closeSheets(); toast('Reset zonder extensies'); } };
+$('#bGame').onclick = async () => { if (await need()) { emu.setGameMode(!emu.isGameMode()); toast(emu.isGameMode() ? 'Spelmodus aan: toetsen sturen de hardwareknoppen' : 'Spelmodus uit'); } };
+$('#bSound').onclick = async () => {
+  if (!(await need())) return;
+  if (!emu.isAudioInitialized()) { const ok = await emu.initializeAudio(); emu.setVolume(1); audioOn = ok; toast(ok ? 'Geluid aan' : 'Geluid kon niet starten'); }
+  else { audioOn = !audioOn; emu.setVolume(audioOn ? 1 : 0); toast(audioOn ? 'Geluid aan' : 'Geluid uit'); }
+  $('#bSound').classList.toggle('on', audioOn);
+};
+const ORS = ['portrait', 'landscape90', 'portrait180', 'landscape270'];
+$('#bRot').onclick = async () => { if (await need()) { const i = (ORS.indexOf(emu.getOrientation()) + 1) % 4; emu.setOrientation(ORS[i]); } };
+$('#bInstAll').onclick = async () => {
+  if (!(await need())) return;
+  const items = (await S.all('lib')).filter(i => i.auto);
+  if (!items.length) { toast('Vink in de bibliotheek “auto” aan bij programma’s die je altijd wilt hebben'); openSheet('#libSheet'); return; }
+  busy(true, 'Installeren…'); let n = 0;
+  for (const it of items) { try { await install(it, false); n++; } catch (e) { } }
+  busy(false); toast(n + ' geïnstalleerd');
+};
+
+/* ---------------- pixel-perfecte schaling ---------------- */
+let sharp = true;
+try { sharp = localStorage.getItem('graffiti_sharp') !== '0'; } catch (e) { }
+function palmScale(dpr) {
+  // CloudpilotEmu tekent op een interne schaal (basis × devicePixelRatio); zoek die terug
+  const widths = [160, 176, 220, 240, 320, 480];
+  for (const b of [3, 2, 1.5, 1, 4, 2.5]) {
+    const r = b * dpr;
+    for (const d of [canvas.width, canvas.height]) { const v = d / r - 2; if (widths.some(s => Math.abs(v - s) < .02)) return r; }
+  }
+  return 2 * dpr;
+}
+function fit() {
+  if (canvas.style.display === 'none' || !canvas.width) return;
+  const m = document.querySelector('main'), aw = m.clientWidth - 12, ah = m.clientHeight - 12, dpr = window.devicePixelRatio || 1;
+  let cw, ch;
+  if (!sharp) {
+    const k = Math.min(aw / canvas.width, ah / canvas.height);
+    cw = canvas.width * k; ch = canvas.height * k;
+  } else {
+    const r = palmScale(1), W = canvas.width / r, H = canvas.height / r;
+    const P = Math.max(1, Math.floor(Math.min(aw * dpr / W, ah * dpr / H) + 1e-6)); // hele schermpixels per Palm-pixel
+    cw = W * P / dpr; ch = H * P / dpr;
+  }
+  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+  // linkerbovenhoek precies op een hele schermpixel leggen, anders gaat de browser alsnog herbemonsteren
+  canvas.style.transform = '';
+  const b = canvas.getBoundingClientRect();
+  const fx = (b.left * dpr) % 1, fy = (b.top * dpr) % 1;
+  if (fx > 1e-3 || fy > 1e-3) canvas.style.transform = `translate(${-fx / dpr}px,${-fy / dpr}px)`;
+  $('#bSharp').classList.toggle('on', sharp);
+}
+new MutationObserver(fit).observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+addEventListener('resize', fit);
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; document.body.classList.toggle('fs', on); if (on) toast('Esc of terugknop = volledig scherm verlaten'); setTimeout(fit, 60); });
+$('#bSharp').onclick = () => { sharp = !sharp; try { localStorage.setItem('graffiti_sharp', sharp ? '1' : '0'); } catch (e) { } fit(); toast(sharp ? 'Scherp: hele pixels, pixel-perfect' : 'Passend: zo groot mogelijk'); };
+$('#bFull').onclick = () => {
+  const d = document;
+  try { if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen(); } catch (e) { toast('Volledig scherm wordt hier niet ondersteund'); }
+};
+$('#bSharp').classList.toggle('on', sharp);
+
+// slepen en neerzetten (desktop)
+let dragN = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragN++; $('#drop').classList.add('show'); });
+addEventListener('dragleave', e => { dragN--; if (dragN <= 0) $('#drop').classList.remove('show'); });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault(); dragN = 0; $('#drop').classList.remove('show');
+  const files = [...e.dataTransfer.files];
+  const roms = files.filter(f => /\.(rom|bin|nand)$/i.test(f.name)), rest = files.filter(f => !roms.includes(f));
+  if (roms.length) addRomFiles(roms);
+  if (rest.length) addLibFiles(rest);
+});
+// eerste aanraking: geluid mag pas na gebruikersactie
+document.addEventListener('pointerdown', () => { if (emu && curRom && !emu.isAudioInitialized()) emu.initializeAudio().then(ok => { audioOn = ok; $('#bSound').classList.toggle('on', ok); }); }, { once: true, capture: true });
+window.appPause = () => { if (emu) emu.pause(); };
+window.appResume = () => { if (emu && curRom) emu.resume(); };
+
+(async () => {
+  await openDb();
+  const last = await S.kvGet('lastRom');
+  const rom = last ? await S.get('roms', last) : null;
+  if (rom) bootRom(rom);
+})();
+</script>
+</body>
+</html>

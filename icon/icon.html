@@ -1,0 +1,25 @@
+<canvas id=c width=512 height=512></canvas><script>
+const x=document.getElementById('c').getContext('2d');
+x.beginPath();x.roundRect(0,0,512,512,110);x.clip();
+let g=x.createLinearGradient(0,0,512,512);g.addColorStop(0,'#2c3a33');g.addColorStop(1,'#101613');x.fillStyle=g;x.fillRect(0,0,512,512);
+// apparaat
+x.save();x.translate(256,262);x.rotate(-.12);
+g=x.createLinearGradient(-130,0,130,0);g.addColorStop(0,'#6f7a80');g.addColorStop(.4,'#c9d2d6');g.addColorStop(1,'#5b656b');
+x.fillStyle=g;x.beginPath();x.roundRect(-130,-200,260,400,40);x.fill();
+x.fillStyle='#2a3034';x.beginPath();x.roundRect(-108,-172,216,250,14);x.fill();
+g=x.createLinearGradient(0,-160,0,66);g.addColorStop(0,'#b9d6a0');g.addColorStop(1,'#8fb878');x.fillStyle=g;x.fillRect(-96,-160,192,190);
+// graffiti-veld
+x.fillStyle='#7ea06a';x.fillRect(-96,34,192,32);
+// pixeltekst / icoontjes
+x.fillStyle='#2c3d22';for(let i=0;i<3;i++)for(let j=0;j<3;j++){x.fillRect(-78+j*58,-144+i*58,34,34);}
+x.font='bold 22px sans-serif';x.fillText('ab 12',-60,58);
+// knoppen
+x.fillStyle='#3b4449';for(const k of [-80,-27,27,80]){x.beginPath();x.arc(k,140,20,0,7);x.fill();}
+x.fillStyle='#4c565c';x.beginPath();x.ellipse(0,110,22,10,0,0,7);x.fill();
+x.restore();
+// stylus
+x.save();x.translate(410,120);x.rotate(.5);
+g=x.createLinearGradient(-9,0,9,0);g.addColorStop(0,'#555');g.addColorStop(.5,'#eee');g.addColorStop(1,'#666');
+x.fillStyle=g;x.fillRect(-9,0,18,300);x.fillStyle='#7fd1a0';x.fillRect(-9,0,18,40);
+x.fillStyle='#ccc';x.beginPath();x.moveTo(-9,300);x.lineTo(9,300);x.lineTo(0,330);x.fill();x.restore();
+</script>

@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+tools/
+keystore/
+*.jks
+*.keystore
+*.apk
+*.idsig
+# ROM's en Palm-software horen niet in de repository
+*.rom
+*.bin
+*.prc
+*.pdb
+*.pqa

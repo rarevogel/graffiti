@@ -1,0 +1,14 @@
+{
+  "name": "graffiti-palm-player",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Graffiti — een eenvoudige Palm OS-speler voor de browser en Android, gebouwd op CloudpilotEmu embedded",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "python3 scripts/build-html.py",
+    "apk": "bash scripts/build-apk.sh"
+  },
+  "dependencies": {
+    "cloudpilot-emu-embedded": "2.3.1"
+  }
+}
